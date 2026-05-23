@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>뽁!냥 - 힐링 뽁뽁이</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Line+Seed+KR:wght@700;800&family=Gowun+Dodum&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #FFF5EB;
+            --primary-color: #FFABAB;
+            --bubble-border: rgba(255, 255, 255, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            /* 모바일 기기에서 클릭/터치 시 발생하는 파란색 사각 하이라이트 제거 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: 'Fredoka', 'Gowun Dodum', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 430px;
+            height: 100%;
+            max-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5vh 20px;
+            position: relative;
+        }
+
+        /* 상단 타이틀 */
+        header {
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 800; 
+            color: var(--primary-color);
+            text-shadow: 1px 1px 0px #FFF;
+            display: flex;
+            align-items: center;
+            letter-spacing: -0.5px;
+        }
+
+        header h1 .italic-excl {
+            display: inline-block;
+            transform: rotate(12deg);
+            margin: 0 1px 0 3px;
+            font-family: 'Fredoka', sans-serif; 
+        }
+
+        .cat-paws {
+            width: 32px;
+            height: 32px;
+            fill: var(--primary-color);
+            filter: drop-shadow(1px 1px 0px #FFF);
+            margin-left: 4px;
+        }
+
+        /* 뽁뽁이 판을 감싸는 슬라이드 윈도우 */
+        .grid-window {
+            width: 100%;
+            max-height: 60vh;
+            aspect-ratio: 6 / 7;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 중앙 뽁뽁이 판 */
+        .grid-container {
+            background-color: #FFFFFF; 
+            border: 3px solid rgba(240, 225, 210, 0.7); 
+            border-radius: 28px;
+            padding: 16px; 
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(7, 1fr); 
+            gap: 8px;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: transform 0.55s cubic-bezier(0.25, 1, 0.5, 1);
+            will-change: transform; /* 모바일 슬라이드 애니메이션 최적화 */
+        }
+
+        /* --- 우측 슬라이드 애니메이션 클래스 --- */
+        .slide-out {
+            transform: translateX(120%);
+        }
+        .slide-in-prepare {
+            transform: translateX(-120%);
+            transition: none !important; 
+        }
+        .slide-in {
+            transform: translateX(0);
+        }
+
+        /* 에어캡 버블 스타일 */
+        .bubble {
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, rgba(240,240,240,0.3) 50%, rgba(200,200,200,0.1) 100%);
+            border: 1.5px solid var(--bubble-border);
+            border-radius: 50%;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 2px 3px 5px rgba(0, 0, 0, 0.04), inset -2px -3px 5px rgba(0,0,0,0.04);
+            transition: transform 0.1s ease;
+            will-change: transform, background; /* 모바일 터치 반응성 최적화 */
+        }
+
+        .bubble:active:not(.popped) {
+            transform: scale(0.9);
+        }
+
+        .bubble.popped {
+            background: radial-gradient(circle at 50% 50%, rgba(230,230,230,0.2) 0%, rgba(210,210,210,0.4) 100%);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.08);
+            transform: scale(0.95);
+        }
+
+        .bubble .emoji-img {
+            width: 65%;
+            height: 65%;
+            object-fit: contain;
+            transition: all 0.2s ease;
+        }
+
+        .bubble.popped .emoji-img {
+            opacity: 0.25;
+            transform: scale(0.85);
+            filter: grayscale(20%);
+        }
+
+        /* 터지는 이펙트 링 */
+        .pop-effect {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: pop-ring 0.4s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes pop-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.4) ; opacity: 0; }
+        }
+
+        /* 하단 버튼 */
+        .reset-btn {
+            font-family: 'LINE Seed KR', 'Gowun Dodum', sans-serif !important; 
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 15px 0;
+            font-size: 1.15rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 171, 171, 0.4);
+            transition: transform 0.1s ease, background-color 0.2s;
+            width: 85%;
+            text-align: center;
+            max-height: 55px;
+            letter-spacing: -0.5px;
+        }
+
+        .reset-btn:active {
+            transform: scale(0.98);
+            background-color: #f79494;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>뽁<span class="italic-excl">!</span>냥</h1>
+            <svg class="cat-paws" viewBox="0 0 24 24">
+                <path d="M12,10.5 C9.5,10.5 8,12 8,14.5 C8,17 10,19.5 12,19.5 C14,19.5 16,17 16,14.5 C16,12 14.5,10.5 12,10.5 Z"/>
+                <circle cx="6" cy="11" r="2" />
+                <circle cx="9" cy="7.5" r="2.2" />
+                <circle cx="15" cy="7.5" r="2.2" />
+                <circle cx="18" cy="11" r="2" />
+            </svg>
+        </header>
+
+        <div class="grid-window">
+            <div class="grid-container" id="bubbleGrid"></div>
+        </div>
+
+        <button class="reset-btn" id="resetBtn">뽁뽁이 교체</button>
+    </div>
+
+    <script>
+        const emojiFolder = 'noto-emoji-main/emojis/';
+        const emojiFiles = [
+            'emoji_u1f951.png',        // 아보카도
+            'emoji_u1f9ad.png',        // 물범
+            'emoji_u1f42c.png',        // 돌고래
+            'emoji_u1f63a.png',        // 고양이얼굴
+            'emoji_u1f64a.png',        // 원숭이얼굴
+            'emoji_u1f337.png',        // 튤립
+            'emoji_u1f340.png',        // 클로버
+            'emoji_u1f367.png',        // 빙수
+            'emoji_u1f408_200d_2b1b.png', // 검은고양이
+            'emoji_u1f436.png',        // 강아지
+            'emoji_u1fa77.png',        // 핑크하트
+            'emoji_u1f968.png',        // 프레즐
+            'emoji_u1f994.png'         // 고슴도치
+        ];
+
+        const gridContainer = document.getElementById('bubbleGrid');
+        const resetBtn = document.getElementById('resetBtn');
+        const rows = 7;
+        const cols = 6;
+        const totalBubbles = rows * cols;
+
+        let audioCtx = null;
+        let isTransitioning = false; 
+
+        function playPopSound() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1250, audioCtx.currentTime + 0.04);
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.08);
+            
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        }
+
+        function renderBubbles() {
+            gridContainer.innerHTML = '';
+            for (let i = 0; i < totalBubbles; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                
+                const randomFile = emojiFiles[Math.floor(Math.random() * emojiFiles.length)];
+                
+                const imgElement = document.createElement('img');
+                imgElement.classList.add('emoji-img');
+                imgElement.src = emojiFolder + randomFile;
+                imgElement.alt = 'emoji';
+                imgElement.onerror = function() { this.style.display = 'none'; }; 
+                
+                bubble.appendChild(imgElement);
+                
+                bubble.addEventListener('click', function() {
+                    if (!bubble.classList.contains('popped') && !isTransitioning) {
+                        bubble.classList.add('popped');
+                        playPopSound();
+                        createPopEffect(bubble);
+                        checkAllPopped();
+                    }
+                });
+                
+                gridContainer.appendChild(bubble);
+            }
+        }
+
+        function changeGridWithSlide() {
+            if (isTransitioning) return; 
+            isTransitioning = true;
+
+            gridContainer.classList.add('slide-out');
+
+            setTimeout(() => {
+                renderBubbles(); 
+                gridContainer.classList.remove('slide-out');
+                gridContainer.classList.add('slide-in-prepare');
+
+                setTimeout(() => {
+                    gridContainer.classList.remove('slide-in-prepare');
+                    gridContainer.classList.add('slide-in');
+                }, 50);
+
+            }, 550); 
+
+            setTimeout(() => {
+                gridContainer.classList.remove('slide-in');
+                isTransitioning = false;
+            }, 1150); 
+        }
+
+        function createPopEffect(bubble) {
+            const effect = document.createElement('div');
+            effect.classList.add('pop-effect');
+            bubble.appendChild(effect);
+            
+            effect.addEventListener('animationend', () => {
+                effect.remove();
+            });
+        }
+
+        function checkAllPopped() {
+            const poppedCount = document.querySelectorAll('.bubble.popped').length;
+            if (poppedCount === totalBubbles) {
+                setTimeout(() => {
+                    changeGridWithSlide();
+                }, 400);
+            }
+        }
+
+        resetBtn.addEventListener('click', changeGridWithSlide);
+        renderBubbles();
+    </script>
+</body>
+</html>
